@@ -8765,7 +8765,7 @@ var U_T={value:0},U_CAMP={value:V(0,0,0)},U_MIR={value:1},U_MOONP={value:MOON_DI
     U_WL={value:new THREE.Vector4(0,-99,0,0)},U_WL2={value:new THREE.Vector4(0,-99,0,0)},U_WL3={value:new THREE.Vector4(0,-99,0,0)};   /* warm lights: hanging lamp, round window, foxfire (xyz, strength) */
 var U_CAMB={R:{value:V(1,0,0)},U:{value:V(0,1,0)},F:{value:V(0,0,-1)}};   /* the lens' basis (water shader, grass widening) */
 /* cut boundaries; every story time is written relative to these */
-var TC1=0,TC2=6.75,TC3=12.25,TC4=qk('tc4',19.0),DUR=26.0,UPD=[];
+var TC1=0,TC2=6.75,TC3=12.25,TC4=qk('tc4',19.0),DUR=30.0,C4LEN=7.0,CLOUD_T0=13.0,UPD=[];   /* DUR 26 -> 30 (producer: the last cut runs 4 s longer). C4LEN = the cut's original length: its camera path is still timed on it and simply carries on; CLOUD_T0 keeps the clouds where they were in cuts 1-3 */
 /* shared GLSL: depth haze that takes the mist colour (heavier close to the water), three warm lights */
 var SCENE_GLSL='uniform vec3 camP,fogC;uniform float mir,t;uniform vec4 fogP,wl,wl2,wl3;'+
   'vec3 applyFog(vec3 c,vec3 wp){vec3 v=wp-camP;float d=length(v);float hm=exp(-abs(wp.y)/fogP.z);float f=1.-exp(-d*fogP.x*(1.+fogP.y*hm));return mix(c,fogC,clamp(f,0.,1.)*fogP.w);}'+
@@ -9217,14 +9217,22 @@ var WIN={x:1.55,y:0,r:0.86},WINW=V(0,0,0),WINN=V(Math.sin(HOUSE.ry),0,Math.cos(H
 var U_GUST={v:0};
 UPD.push(function(t){var gu=U_GUST.v,B=BELL;B.g.rotation.z=Math.sin(t*1.7)*0.035+Math.sin(t*2.9+1)*0.02+gu*0.10*Math.sin(t*3.1);B.g.rotation.x=Math.sin(t*1.3+2)*0.03+gu*0.07*Math.sin(t*2.3+1);B.sw.rotation.z=Math.sin(t*2.3+0.5)*0.12+gu*0.25*Math.sin(t*3.7);B.sw.rotation.x=Math.sin(t*1.9)*0.10;B.strip.rotation.y=t*0.9+Math.sin(t*1.3)*0.8+gu*2.0*Math.sin(t*2.1);});
 
-/* the stone lantern by the tree: unlit, cold, only the moon on its edges */
-(function(){var x=qk('slx',-4.4),z=qk('slz',2.35),g=new THREE.Group(),m=M_STONE;g.position.set(x,terrH(x,z)-0.04,z);g.rotation.y=0.3;g.scale.setScalar(0.9);world.add(g);
+/* the stone lantern by the house path, near the door: cold at first; it kindles when the little fox, on its way out, reaches the fork — "the first lamp it lights"
+   (producer, 2026-11-29: she wants it lit where it stands, by the door; a version that moved it onto the way out was rejected: "the composition is wrong").
+   SLAN.set(k) is driven from 90_camera. ?slx= ?slz= position, ?sls= how far along the walk the fox is when it kindles (the fork is at about 8.3 m) */
+var SLAN=(function(){var wc=new THREE.CatmullRomCurve3(WALK.map(function(p){return V(p[0],0,p[1]);}),false,'catmullrom',0.5),L=wc.getLength(),sAt=qk('sls',8.3);
+  var x=qk('slx',-4.4),z=qk('slz',2.35),g=new THREE.Group(),m=M_STONE;g.position.set(x,terrH(x,z)-0.04,z);g.rotation.y=0.3;g.scale.setScalar(0.9);world.add(g);
   function add(geo,yy,mm){var me=new THREE.Mesh(geo,mm||m);me.position.y=yy;g.add(me);return me;}
   add(new THREE.CylinderGeometry(0.30,0.36,0.16,6),0.08);add(new THREE.CylinderGeometry(0.11,0.15,0.62,6),0.47);add(new THREE.CylinderGeometry(0.30,0.14,0.12,6),0.84);
   for(var i=0;i<6;i++){var a=i/6*TAU,p=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.26,0.045),m);p.position.set(Math.cos(a)*0.19,1.03,Math.sin(a)*0.19);g.add(p);}
-  add(new THREE.CylinderGeometry(0.12,0.12,0.26,6),1.03,new THREE.MeshBasicMaterial({color:C(9,9,30)}));
-  var pts=[];[[0.0,0.36],[0.10,0.30],[0.24,0.17],[0.40,0.07],[0.50,0.07],[0.47,0.0],[0.0,0.0]].forEach(function(q){pts.push(new THREE.Vector2(q[0],q[1]));});var cap=new THREE.LatheGeometry(pts,6);cap.computeVertexNormals();add(cap,1.16);
-  add(new THREE.SphereGeometry(0.07,8,6),1.57);})();
+  var coreM=new THREE.MeshBasicMaterial({color:C(9,9,30)});add(new THREE.CylinderGeometry(0.12,0.12,0.26,6),1.03,coreM);
+  /* the cap: lathe profile listed bottom-up so the faces look outward (listed top-down they faced inward: the lid showed its inside and the outside was culled) */
+  var pts=[];[[0.0,0.0],[0.47,0.0],[0.50,0.07],[0.40,0.07],[0.24,0.17],[0.10,0.30],[0.0,0.36]].forEach(function(q){pts.push(new THREE.Vector2(q[0],q[1]));});var cap=new THREE.LatheGeometry(pts,6);cap.computeVertexNormals();var capM=add(cap,1.16);
+  add(new THREE.SphereGeometry(0.07,8,6),1.57);
+  var cold=C(9,9,30),hot=C(255,226,160),wp=V(x,terrH(x,z)-0.04+1.03*0.9,z),sp=[];
+  [[1.25,qk('slg1',1.0),C(255,214,140)],[4.4,qk('slg2',0.55),C(255,160,84)]].forEach(function(q){   /* (the cap hides a small glow from a high lens: the halo has to be wider than the cap) */var s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:q[2],transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.copy(wp);s.scale.setScalar(q[0]);s.userData.o=q[1];s.renderOrder=3;world.add(s);sp.push(s);});
+  var pool=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),new THREE.MeshBasicMaterial({map:GLOW,color:C(255,170,96),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(x,terrH(x,z)+0.09,z);pool.renderOrder=2;world.add(pool);
+  return {s:sAt,x:x,z:z,set:function(k,t){var fl=0.92+0.08*Math.sin(t*9.1)*Math.sin(t*5.3),e=k*k*(3-2*k);coreM.color.copy(cold).lerp(hot,e);sp.forEach(function(s){s.material.opacity=s.userData.o*e*fl;});pool.material.opacity=qk('slp',0.8)*e*fl;}};})();
 
 /* the paper lamp on the low bough */
 var LAN_TEX=basicTex(128,128,function(x,w,h){var g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#c07030');g.addColorStop(0.25,'#ffd088');g.addColorStop(0.55,'#fff2c8');g.addColorStop(0.8,'#ffc878');g.addColorStop(1,'#c8702c');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -9505,14 +9513,16 @@ var CUTS=[
   cam:function(lt){var v=clamp(lt/4.8,0,1),k=lerp(easeOut(v),ease(v),0.5);return aim(lerp(qk('c3x0',-1.25),qk('c3x1',-0.85),k),GY+lerp(qk('c3y0',1.22),qk('c3y1',1.14),k),lerp(qk('c3z0',8.7),qk('c3z1',7.5),k),lerp(qk('c3a0',0.262),qk('c3a1',0.252),k),qk('c3p',4.4));},
   fox:function(lt,t){var lk=sstep(2.8,3.7,lt)*(1-sstep(4.9,6.0,lt));
     return seated(t,{headYaw:lerp(-0.22,qk('hy',1.30),lk),headPitch:lerp(-0.20,0.02,lk),bodyYaw:0.22*lk,headRoll:-0.10*lk,ear2:(twitch(lt,2.3,0.34)+twitch(lt,2.75,0.3)*0.6)*0.24,ear:twitch(lt,5.2,0.3)*0.12,tailYaw:qk('ty',0.75)-0.25*lk,blink:(lt>4.82&&lt<4.94)});}},
- {t0:TC4,t1:DUR,fov:function(lt){return lerp(qk('c4f0',30),qk('c4f1',31.5),lt/(DUR-TC4));},cdim:1,fog:[0.0030,2.4,3.0,1],mb:function(){return Q.has('mb')?+Q.get('mb'):qk('mb4',3);},dof:function(lt){return [qk('d4a',3.2),0.9,12,0,0,0];},
+ {t0:TC4,t1:DUR,fov:function(lt){return lerp(qk('c4f0',30),qk('c4f1',31.5),lt/C4LEN);},cdim:1,fog:[0.0030,2.4,3.0,1],mb:function(){return Q.has('mb')?+Q.get('mb'):qk('mb4',3);},dof:function(lt){return [qk('d4a',3.2),0.9,12,0,0,0];},
   /* a crane out over the edge, three-quarter front of the way it goes (35-40 deg off the path), above it: flies back and up along the cliff at about the fox's own speed,
      constant, so the house falls away behind while the fox comes on down the stones. Cut on the move. */
-  cam:function(lt){var k=lt/(DUR-TC4);return aim(lerp(qk('c4x0',4.9),qk('c4x1',4.8),k),lerp(qk('c4y0',7.4),qk('c4y1',9.0),k),lerp(qk('c4z0',6.8),qk('c4z1',16.5),k),lerp(qk('c4a0',-0.607),qk('c4a1',-0.524),k),lerp(qk('c4p0',-6.5),qk('c4p1',-9.0),k));},
+  cam:function(lt){var k=lt/C4LEN;return aim(lerp(qk('c4x0',4.9),qk('c4x1',4.8),k),lerp(qk('c4y0',7.4),qk('c4y1',9.0),k),lerp(qk('c4z0',6.8),qk('c4z1',16.5),k),lerp(qk('c4a0',-0.607),qk('c4a1',-0.524),k),lerp(qk('c4p0',-6.5),qk('c4p1',-9.0),k));},
   fox:function(lt,t){var s=walkS(lt),u=clamp(s/FPL,0,1),up=sstep(W4.up0,W4.up1,lt),go=sstep(W4.go0,W4.go1,lt),fk=sstep(W4.k0,W4.k1,lt),tn=sstep(W4.tn0,W4.tn1,lt);FPATH.getPointAt(u,_fp);FPATH.getTangentAt(Math.max(u,0.001),_ft);
     var yw=yawTo(SEAT_YAW,Math.atan2(_ft.x,_ft.z),tn),H=hopAt(s,W4.V);
     return {x:_fp.x,y:H.y,z:_fp.z,yaw:yw,sit:1-up,walk:go*(1-H.k),ph:s*W4.ph/FOX_S,amp:W4.amp,pitch:H.pitch*up,air:H.air,legF:H.fr,legH:H.hi,surf:profY(FPROF.raw,s),blobF:s<FPROF.sEdge?clamp(FPROF.sEdge-s+0.03,0.04,0.40):0.40,
       headYaw:-0.22*(1-up)+0.50*Math.sin(Math.PI*tn),headPitch:lerp(-0.20,0.0,up)+0.10*fk*(1-go),tailYaw:0.75*(1-up),tailUp:0.36,fire:fk,fireSide:qk('fsd',0),fireBurst:Math.exp(-Math.pow((lt-W4.k1+0.25)/0.22,2))*0.9};}}];
+/* the stone lantern by the door kindles when the fox reaches the fork on its way out: the first lamp it lights (producer, 2026-11-29) */
+UPD.push(function(t){var k=t>=TC4?sstep(SLAN.s-0.9,SLAN.s+0.4,walkS(t-TC4)):0;SLAN.set(k,t);});
 function cutAt(t){for(var i=CUTS.length-1;i>=0;i--)if(t>=CUTS[i].t0-1e-6)return i;return 0;}
 U_KEY.value.set(MOON_DIR.x+0.25,0.46,MOON_DIR.z).normalize();
 /* gold flecks that cross the lens in cut 2: fixed world paths laid through the cut's frame (the push adds its own parallax) */
@@ -9535,7 +9545,7 @@ function sub(t,cu,ci,jit){U_T.value=t;var lt=t-cu.t0,c=cu.cam(lt),i;
   U_CDIM.value=cu.cdim;U_SKYD.value=cu.skyd||0;U_WROT.value.set(1,0);U_FOG.value.set(cu.fog[0]*qk('fogk',1),cu.fog[1],cu.fog[2],cu.fog[3]);
   moon.material.uniforms.mk.value=cu.moonK||1;mOut.uniforms.bk.value=cu.bloom||0.15;LAN_K=cu.lanK==null?1:cu.lanK;
   var gu=cu.gust?cu.gust(lt):0;U_GUST.v=gu;GRASS.material.uniforms.gust.value=gu;PAD_U.gust.value=gu;
-  CLOUDS.forEach(function(m){var ud=m.userData;m.position.x=ud.x0+ud.drift*(t-DUR/2);});
+  CLOUDS.forEach(function(m){var ud=m.userData;m.position.x=ud.x0+ud.drift*(t-CLOUD_T0);});
   U_RING.value.z=-99;
   for(i=0;i<UPD.length;i++)UPD[i](t,ci);
   foxPose(t,cu.fox(lt,t));
