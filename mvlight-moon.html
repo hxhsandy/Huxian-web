@@ -8888,11 +8888,14 @@ var PILLARS=peakLayer([].concat(bundle(152,-338,13,104,11,3,{ledges:3,rough:0.16
 function cloudTex(seed,mounds,opt){opt=opt||{};var Wc=2048,Hc=opt.h||820,c=mkCanvas(Wc,Hc),x=c.getContext('2d',{willReadFrequently:true}),r=rng(seed),puffs=[];
   function puff(cx,cy,rad,depth){puffs.push([cx,cy,rad]);if(depth<=0||rad<22)return;var n=2+((r()*2)|0);
     for(var i=0;i<n;i++){var a=-Math.PI*(0.14+0.72*(i+0.2+r()*0.6)/n),rr=rad*(0.5+r()*0.28);puff(cx+Math.cos(a)*rad*0.8,cy+Math.sin(a)*rad*0.72,rr,depth-1);}}
-  mounds.forEach(function(m){puff(m[0]*Wc,Hc-m[1]*Hc*0.8,m[2]*Hc*0.78,opt.depth||3);});   /* (kept inside the canvas: a clipped puff leaves a ruled top edge) */
+  mounds.forEach(function(m){var cx=m[0]*Wc,cy=Hc-m[1]*Hc*0.8,rad=m[2]*Hc*0.78;puff(cx,cy,rad,opt.depth||3);
+    /* shoulders: smaller puffs stepping down and out on both flanks, so a bank is a heap that spreads at its foot — not a column with a scalloped lid
+       (the producer: 'the clouds' edges turn into right angles, they look square') */
+    if(!opt.noShoulder)[-1,1].forEach(function(sd){var x0=cx,y0=cy,rr=rad;for(var k=0;k<4;k++){x0+=sd*rr*(0.82+r()*0.3);y0+=rr*(0.34+r()*0.2);rr*=0.70+r()*0.12;if(rr<16)break;puff(x0,y0,rr,1);}});});   /* (kept inside the canvas: a clipped puff leaves a ruled top edge) */
   for(var i=0;i<(opt.skirt||7);i++){var u=r();puffs.push([u*Wc,Hc*(0.78+r()*0.1)-Math.sin(u*Math.PI)*Hc*0.1,Hc*(0.09+r()*0.09)]);}
   puffs.sort(function(a,b){return a[1]-b[1];});
   var body='rgb(196,196,196)';
-  puffs.forEach(function(p){var rx=p[2],ry=p[2]*0.86;x.fillStyle=body;x.beginPath();x.ellipse(p[0],p[1],rx,ry,0,0,TAU);x.fill();x.fillRect(p[0]-rx,p[1],rx*2,Hc-p[1]);
+  puffs.forEach(function(p){var rx=p[2],ry=p[2]*0.86;x.fillStyle=body;x.beginPath();x.ellipse(p[0],p[1],rx,ry,0,0,TAU);x.fill();var dh=Hc-p[1],sl=(opt.slope==null?0.75:opt.slope);x.beginPath();x.moveTo(p[0]-rx,p[1]);x.lineTo(p[0]+rx,p[1]);x.lineTo(p[0]+rx+dh*sl,Hc);x.lineTo(p[0]-rx-dh*sl,Hc);x.closePath();x.fill();   /* the body under a puff spreads outward going down (it used to be a straight-sided column) */
     /* thin light rim along the top of each puff, soft shade under it — graphic, not ball-shaded */
     var band=Math.min(rx*0.34,30),k=clamp(60/rx,0.45,1)*lerp(1,0.3,sstep(Hc*0.3,Hc*0.75,p[1]));x.save();x.translate(p[0],p[1]);x.scale(1,0.86);var g=x.createRadialGradient(0,rx*0.12,Math.max(1,rx-band*2.2),0,rx*0.12,rx*1.12);
     g.addColorStop(0,'rgba(190,190,190,0)');g.addColorStop(0.6,'rgba(214,214,214,'+(0.3*k)+')');g.addColorStop(0.88,'rgba(244,244,244,'+(0.8*k)+')');g.addColorStop(1,'rgba(255,255,255,'+k+')');
@@ -8900,7 +8903,7 @@ function cloudTex(seed,mounds,opt){opt=opt||{};var Wc=2048,Hc=opt.h||820,c=mkCan
   /* body darkens downward, then dissolves */
   x.globalCompositeOperation='source-atop';var gd=x.createLinearGradient(0,Hc*0.35,0,Hc);gd.addColorStop(0,'rgba(120,120,120,0)');gd.addColorStop(1,'rgba(120,120,120,.55)');x.fillStyle=gd;x.fillRect(0,0,Wc,Hc);
   x.globalCompositeOperation='destination-out';var ga=x.createLinearGradient(0,Hc*(opt.fade0||0.6),0,Hc);ga.addColorStop(0,'rgba(0,0,0,0)');ga.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=ga;x.fillRect(0,0,Wc,Hc);
-  var ef=opt.ends||0.07,gl=x.createLinearGradient(0,0,Wc,0);gl.addColorStop(0,'rgba(0,0,0,1)');if(ef>0.1){gl.addColorStop(ef*0.35,'rgba(0,0,0,.72)');gl.addColorStop(ef*0.7,'rgba(0,0,0,.22)');}gl.addColorStop(ef,'rgba(0,0,0,0)');gl.addColorStop(1-ef,'rgba(0,0,0,0)');if(ef>0.1){gl.addColorStop(1-ef*0.7,'rgba(0,0,0,.22)');gl.addColorStop(1-ef*0.35,'rgba(0,0,0,.72)');}gl.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gl;x.fillRect(0,0,Wc,Hc);
+  var ef=opt.ends||0.12,gl=x.createLinearGradient(0,0,Wc,0);gl.addColorStop(0,'rgba(0,0,0,1)');if(ef>0.1){gl.addColorStop(ef*0.35,'rgba(0,0,0,.72)');gl.addColorStop(ef*0.7,'rgba(0,0,0,.22)');}gl.addColorStop(ef,'rgba(0,0,0,0)');gl.addColorStop(1-ef,'rgba(0,0,0,0)');if(ef>0.1){gl.addColorStop(1-ef*0.7,'rgba(0,0,0,.22)');gl.addColorStop(1-ef*0.35,'rgba(0,0,0,.72)');}gl.addColorStop(1,'rgba(0,0,0,1)');x.fillStyle=gl;x.fillRect(0,0,Wc,Hc);
   x.globalCompositeOperation="source-over";return texOf(c);}
 var CLOUD_VS='varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 var CLOUD_FS=NOISE_GLSL+'varying vec2 vU;varying vec3 vW;uniform sampler2D map;uniform vec3 cLight,cShade,cHaze,moonP,camP;uniform float haze,alpha,flip,dcut,dim;'+
