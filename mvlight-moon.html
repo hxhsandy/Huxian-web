@@ -9398,6 +9398,22 @@ var PETALS=(function(){var N=Q.has('nopetal')?0:qk('npet',300),NH=14,r=rng(77),i
     vertexShader:'attribute float ph;uniform float px,t,ssK;varying float vA;void main(){vec3 p=position;p.x+=sin(t*.21+ph)*.6-t*.04;p.y+=sin(t*.33+ph*2.)*.25;p.z+=cos(t*.17+ph)*.6;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float tw=.5+.5*sin(t*.9+ph*3.);vA=.2+.8*tw*tw;gl_PointSize=clamp(.06*px/(-mv.z),2.2*ssK,7.*ssK);}',
     fragmentShader:'uniform sampler2D map;uniform vec3 col;varying float vA;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(col*a*vA*.40,1.);}'}));
   m.frustumCulled=false;inland.add(m);})();
+/* ---------- small living things the first test of this scene had and the rebuild dropped (the producer notices these): fireflies over the grass and round the tree,
+   three white butterflies looping round the hanging lamp. ?nofx=fly,moths ---------- */
+var NOFX={};(Q.get('nofx')||'').split(',').forEach(function(k){if(k)NOFX[k]=1;});
+if(!NOFX.fly)(function(){var n=qk('nfly',64),r=rng(91),g=new THREE.BufferGeometry(),p=new Float32Array(n*3),sd=new Float32Array(n),it=[];
+  for(var i=0;i<n;i++){var x=TB.x-9+r()*15,z=TB.z-6+r()*19,tries=0;while(edgeDist(x,z)<0.3&&tries++<20){x=TB.x-4+r()*7;z=TB.z-3+r()*6;}it.push({x:x,z:z,y:groundY(x,z)+0.25+r()*1.8,ph:r()*TAU,f:0.2+r()*0.4});sd[i]=r();}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('sd',new THREE.BufferAttribute(sd,1));
+  var m=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{px:U_PX,t:U_T,k:{value:qk('flyk',0.8)}},
+    vertexShader:'attribute float sd;uniform float px,t;varying float vA;varying float vS;void main(){float tw=.5+.5*sin(t*(1.2+sd)+sd*50.);vA=.15+.85*tw*tw;vS=sd;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=(px/1255.)*(5.+sd*5.)*(24./max(-mv.z,3.));gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform float k;varying float vA,vS;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*5.)*.9+smoothstep(1.,0.,r)*.12;vec3 c=vS<.6?vec3(1.,.82,.50):vec3(.72,.80,1.);gl_FragColor=vec4(c*a*vA*k,1.);}'}));m.frustumCulled=false;world.add(m);
+  UPD.push(function(t){for(var i=0;i<n;i++){var o=it[i];p[i*3]=o.x+Math.sin(t*o.f+o.ph)*0.7;p[i*3+1]=o.y+Math.sin(t*o.f*1.7+o.ph*2)*0.3;p[i*3+2]=o.z+Math.cos(t*o.f*0.8+o.ph)*0.7;}g.attributes.position.needsUpdate=true;});})();
+if(!NOFX.moths)(function(){var wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0.05, 0.11,0,0.10, 0.09,0,-0.02, 0,0,0.05, 0.09,0,-0.02, 0.06,0,-0.09, 0,0,0.05,0.06,0,-0.09,0,0,-0.03],3));
+  var wm=new THREE.MeshBasicMaterial({color:0xdcdcff,side:THREE.DoubleSide});
+  [[0,0],[1.9,1.2],[4.1,-0.7]].forEach(function(q,i){var b=new THREE.Group(),l=new THREE.Mesh(wg,wm),rr=new THREE.Mesh(wg,wm);rr.scale.x=-1;b.add(l);b.add(rr);b.scale.setScalar(1.6);world.add(b);
+    var gl=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xc8ccff,transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(0.4);b.add(gl);
+    UPD.push(function(t){var a=t*0.42+q[0],cx=LANP.x-1.2+q[1]*1.5,cy=LANP.y-1.2+q[1]*0.5,cz=LANP.z+0.6+q[1];function P(a){return V(cx+Math.cos(a)*(1.6+0.5*Math.sin(a*2.3+i)),cy+Math.sin(a*1.7+i)*0.55+Math.sin(a*5.1)*0.08,cz+Math.sin(a)*(1.1+0.3*Math.cos(a*1.9)));}
+      var p0=P(a),p1=P(a+0.05);b.position.copy(p0);b.rotation.y=Math.atan2(p1.x-p0.x,p1.z-p0.z);var f=Math.sin(t*17+i*2.1)*0.95+0.25;l.rotation.z=f;rr.rotation.z=-f;});});})();
 /* ---------- post: 2x supersample resolve -> lens defocus from the depth texture (near blooms, and a little far softness in the insert) -> wide bloom
    -> grade, vignette, paper tooth, grain. No screen-space edge wobble: the camera moves in every cut. ---------- */
 function RT(w,h){return new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});}
